@@ -321,17 +321,6 @@ export function ProfilePage({ user: propUser, onUpdateUser }) {
           >
             {isLoading ? 'Збереження...' : 'Зберегти зміни'}
           </button>
-
-          {hasChanges && (
-            <button
-              type="button"
-              onClick={handleSave}
-              className={styles.saveBtn}
-              disabled={isLoading}
-            >
-              {isLoading ? 'Збереження...' : 'Зберегти зміни'}
-            </button>
-          )}
         </div>
       </div>
 
