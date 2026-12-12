@@ -110,6 +110,33 @@ describe('CatalogPage', () => {
     expect(setSelectedCar).toHaveBeenCalledWith(car)
   })
 
+  it('shows favorite button but hides delete button for regular user, and shows delete for admin', () => {
+    const car = {
+      id: 1,
+      brand: 'BMW',
+      model: 'M3',
+      owner: 'Коваль А.В.',
+      faculty: 'Кафедра ІПЗ',
+      fuel: 'Бензин',
+      year: 2021,
+    }
+
+    useAuth.mockReturnValue({ isAuth: true, isAdmin: false })
+    useCars.mockReturnValue({
+      ...baseUseCars,
+      filteredCars: [car],
+    })
+
+    const { rerender } = render(<CatalogPage />)
+    expect(screen.getByRole('button', { name: 'Додати в обране' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Видалити BMW M3' })).not.toBeInTheDocument()
+
+    useAuth.mockReturnValue({ isAuth: true, isAdmin: true })
+    rerender(<CatalogPage />)
+    expect(screen.getByRole('button', { name: 'Додати в обране' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Видалити BMW M3' })).toBeInTheDocument()
+  })
+
   it('renders modal when selectedCar is set', () => {
     useCars.mockReturnValue({
       ...baseUseCars,

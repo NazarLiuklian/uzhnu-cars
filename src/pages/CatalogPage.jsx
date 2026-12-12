@@ -6,7 +6,7 @@ import { useCars } from '../hooks/useCars'
 import styles from './CatalogPage.module.css'
 
 export function CatalogPage() {
-  const { isAuth } = useAuth()
+  const { isAuth, isAdmin } = useAuth()
   const {
     filteredCars,
     isLoading,
@@ -94,7 +94,7 @@ export function CatalogPage() {
                 car={car}
                 showFavorite={isAuth}
                 onToggleFavorite={toggleFavorite}
-                onDelete={isAuth ? deleteCar : undefined}
+                onDelete={isAdmin ? deleteCar : undefined}
                 onClick={setSelectedCar}
               />
             ))}
