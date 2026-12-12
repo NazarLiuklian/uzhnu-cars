@@ -277,6 +277,7 @@ export function ProfilePage({ user: propUser, onUpdateUser }) {
               className={`${styles.input} ${styles.highlightInput}`}
               placeholder="example@student.uzhnu.edu.ua"
             />
+            {formErrors.email && <span className={styles.fieldError}>{formErrors.email}</span>}
           </div>
 
           <div className={styles.fieldGroup}>
