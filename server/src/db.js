@@ -10,7 +10,16 @@ const {
   DB_USER = 'root',
   DB_PASSWORD = '',
   DB_NAME = 'uzhnu_cars_db',
+  DB_SSL = 'false',
 } = process.env
+
+const sslConfig =
+  DB_SSL === 'true'
+    ? {
+        minVersion: 'TLSv1.2',
+        rejectUnauthorized: true,
+      }
+    : undefined
 
 export const pool = mysql.createPool({
   host: DB_HOST,
@@ -18,6 +27,7 @@ export const pool = mysql.createPool({
   user: DB_USER,
   password: DB_PASSWORD,
   database: DB_NAME,
+  ssl: sslConfig,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
@@ -56,6 +66,7 @@ export async function initDb() {
       port: Number(DB_PORT),
       user: DB_USER,
       password: DB_PASSWORD,
+      ssl: sslConfig,
     })
 
     await bootstrapConnection.query(
