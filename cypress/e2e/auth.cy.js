@@ -79,6 +79,11 @@ describe('Authentication E2E', () => {
       body: { user },
     }).as('getMe')
 
+    cy.intercept('GET', '**/api/favorites', {
+      statusCode: 200,
+      body: [],
+    })
+
     cy.visit('/login')
     cy.get('#email').type('maria@uzhnu.edu.ua')
     cy.get('#password').type('secret123')

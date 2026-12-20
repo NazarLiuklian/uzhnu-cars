@@ -38,7 +38,7 @@ export async function sendNewCarAdminNotification(car) {
       to: adminEmail,
       subject: `Нове авто на модерації: ${car.brand} ${car.model} (${car.year})`,
       html: `
-        <h2>Нова заявка на додавання авто в каталог «УжНУ Cars»</h2>
+        <h2>Нова заявка на додавання авто в каталог «УжУ Cars»</h2>
         <ul>
           <li><strong>Марка:</strong> ${car.brand}</li>
           <li><strong>Модель:</strong> ${car.model}</li>
