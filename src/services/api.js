@@ -82,10 +82,49 @@ export const api = {
   removeToken,
 
   /**
-   * Отримання каталогу тільки опублікованих автомобілів
+   * Отримання каталогу опублікованих автомобілів з пагінацією та фільтрами
    */
-  async getCars() {
-    return request('/cars')
+  async getCars(params = {}) {
+    const query = new URLSearchParams()
+    if (params.page) query.set('page', String(params.page))
+    if (params.limit) query.set('limit', String(params.limit))
+    if (params.search) query.set('search', params.search)
+    if (params.faculty) query.set('faculty', params.faculty)
+    if (params.fuel) query.set('fuel', params.fuel)
+    if (params.minYear) query.set('minYear', String(params.minYear))
+    if (params.maxYear) query.set('maxYear', String(params.maxYear))
+    if (params.sort) query.set('sort', params.sort)
+
+    const qs = query.toString()
+    return request(qs ? `/cars?${qs}` : '/cars')
+  },
+
+  /**
+   * Завантаження фото автомобіля у Supabase Storage через бекенд
+   */
+  async uploadImage(file) {
+    const token = getToken()
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await fetch(`${API_BASE_URL}/upload`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    })
+
+    let data = null
+    try {
+      data = await response.json()
+    } catch {
+      data = null
+    }
+
+    if (!response.ok) {
+      throw new Error(data?.error || data?.message || `Помилка завантаження (${response.status})`)
+    }
+
+    return data?.url
   },
 
   /**

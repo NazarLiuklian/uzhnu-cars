@@ -10,8 +10,20 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { StatsPage } from './pages/StatsPage'
 
+function ProtectedRoute({ isAuth, isLoading, redirectTo, from, children }) {
+  if (isLoading) {
+    return (
+      <div style={{ padding: '3rem 1rem', textAlign: 'center', color: '#64748b' }}>
+        Перевірка сесії...
+      </div>
+    )
+  }
+
+  return isAuth ? children : <Navigate to={redirectTo} replace state={{ from }} />
+}
+
 export default function App() {
-  const { isAuth } = useAuth()
+  const { isAuth, isLoading } = useAuth()
 
   return (
     <div className="app-container">
@@ -23,11 +35,14 @@ export default function App() {
         <Route
           path="/add-car"
           element={
-            isAuth ? (
+            <ProtectedRoute
+              isAuth={isAuth}
+              isLoading={isLoading}
+              redirectTo="/auth-gate"
+              from="/add-car"
+            >
               <AddCarPage />
-            ) : (
-              <Navigate to="/auth-gate" replace state={{ from: '/add-car' }} />
-            )
+            </ProtectedRoute>
           }
         />
         <Route path="/auth-gate" element={<AuthGatePage />} />
@@ -35,7 +50,14 @@ export default function App() {
         <Route
           path="/profile"
           element={
-            isAuth ? <ProfilePage /> : <Navigate to="/login" replace state={{ from: '/profile' }} />
+            <ProtectedRoute
+              isAuth={isAuth}
+              isLoading={isLoading}
+              redirectTo="/login"
+              from="/profile"
+            >
+              <ProfilePage />
+            </ProtectedRoute>
           }
         />
         <Route path="*" element={<NotFoundPage />} />

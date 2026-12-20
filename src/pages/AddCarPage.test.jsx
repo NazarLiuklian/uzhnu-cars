@@ -81,7 +81,7 @@ describe('AddCarPage', () => {
     expect(addCarMock).not.toHaveBeenCalled()
   })
 
-  it('rejects oversized image file (>10MB)', async () => {
+  it('rejects oversized image file (>5MB)', async () => {
     render(
       <MemoryRouter>
         <AddCarPage />
@@ -90,13 +90,11 @@ describe('AddCarPage', () => {
 
     const fileInput = document.getElementById('carImageInput')
     const bigFile = new File(['x'], 'big.jpg', { type: 'image/jpeg' })
-    Object.defineProperty(bigFile, 'size', { value: 11 * 1024 * 1024 })
+    Object.defineProperty(bigFile, 'size', { value: 6 * 1024 * 1024 })
 
     fireEvent.change(fileInput, { target: { files: [bigFile] } })
 
-    expect(
-      await screen.findByText('Розмір файлу не повинен перевищувати 10 МБ'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Розмір файлу не повинен перевищувати 5 МБ')).toBeInTheDocument()
   })
 
   it('submits valid form, calls addCar, and shows success modal', async () => {

@@ -6,6 +6,7 @@ import { authRouter } from './routes/auth.routes.js'
 import { carsRouter } from './routes/cars.routes.js'
 import { statsRouter } from './routes/stats.routes.js'
 import { favoritesRouter } from './routes/favorites.routes.js'
+import { uploadRouter } from './routes/upload.routes.js'
 
 dotenv.config()
 
@@ -40,6 +41,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/cars', carsRouter)
 app.use('/api/stats', statsRouter)
 app.use('/api/favorites', favoritesRouter)
+app.use('/api/upload', uploadRouter)
 
 // 404 Handler
 app.use((req, res) => {

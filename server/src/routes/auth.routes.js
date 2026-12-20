@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken'
 import nodemailer from 'nodemailer'
 import { pool } from '../db.js'
 import { authMiddleware } from '../middleware/auth.js'
+import { sendPasswordResetEmail } from '../services/email.js'
 
 export const authRouter = Router()
 
@@ -311,14 +312,22 @@ authRouter.post('/forgot-password', async (req, res) => {
     // Генерація 6-значного числового коду
     const code = Math.floor(100000 + Math.random() * 900000).toString()
 
-    // Зберігаємо код у таблиці password_resets на 10 хвилин
+    // Зберігаємо код у таблиці password_resets на 15 хвилин
     await pool.query(
       `REPLACE INTO password_resets (email, code, expires_at)
-       VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))`,
+       VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))`,
       [normalizedEmail, code],
     )
 
     console.log(`[Password Reset] 🔑 Код підтвердження для ${normalizedEmail}: ${code}`)
+
+    // Намагаємося надіслати код через Resend
+    const resendResult = await sendPasswordResetEmail(normalizedEmail, code)
+    if (resendResult.sent) {
+      return res.json({
+        message: 'Код підтвердження успішно надіслано на вашу пошту!',
+      })
+    }
 
     const transporter = getMailTransporter()
     if (transporter) {
@@ -327,7 +336,7 @@ authRouter.post('/forgot-password', async (req, res) => {
           from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@uzhnu.edu.ua',
           to: normalizedEmail,
           subject: 'Код скидання пароля — УжУ Cars',
-          html: `<p>Ваш одноразовий код для зміни пароля: <strong>${code}</strong></p><p>Дійсний протягом 10 хвилин.</p>`,
+          html: `<p>Ваш одноразовий код для зміни пароля: <strong>${code}</strong></p><p>Дійсний протягом 15 хвилин.</p>`,
         })
         return res.json({
           message: 'Код підтвердження успішно надіслано на вашу пошту!',

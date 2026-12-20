@@ -48,7 +48,36 @@ const mockCars = [
 
 describe('Catalog page E2E', () => {
   beforeEach(() => {
-    cy.intercept('GET', '**/api/cars', { statusCode: 200, body: mockCars }).as('getCars')
+    cy.intercept('GET', /\/api\/cars(\?.*)?$/, (req) => {
+      const search = (req.query.search || '').toString().toLowerCase().trim()
+      const faculty = (req.query.faculty || '').toString().trim()
+      const fuel = (req.query.fuel || '').toString().trim()
+
+      const filtered = mockCars.filter((car) => {
+        if (search) {
+          const matches =
+            car.brand.toLowerCase().includes(search) ||
+            car.model.toLowerCase().includes(search) ||
+            car.owner.toLowerCase().includes(search) ||
+            car.faculty.toLowerCase().includes(search)
+          if (!matches) return false
+        }
+        if (faculty && car.faculty !== faculty) return false
+        if (fuel && !car.fuel.toLowerCase().includes(fuel.toLowerCase())) return false
+        return true
+      })
+
+      req.reply({
+        statusCode: 200,
+        body: {
+          cars: filtered,
+          total: filtered.length,
+          page: Number(req.query.page || 1),
+          totalPages: 1,
+          limit: Number(req.query.limit || 9),
+        },
+      })
+    }).as('getCars')
     cy.intercept('GET', '**/api/auth/me', { statusCode: 401, body: { error: 'Unauthorized' } })
   })
 

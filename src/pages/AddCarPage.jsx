@@ -34,6 +34,7 @@ export function AddCarPage({ user: propUser }) {
   // Стан фото автомобіля (обов'язкове)
   const [carImage, setCarImage] = useState('')
   const [isDraggingImage, setIsDraggingImage] = useState(false)
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [imageError, setImageError] = useState('')
 
   // Form errors
@@ -62,21 +63,33 @@ export function AddCarPage({ user: propUser }) {
       return
     }
 
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > 5 * 1024 * 1024) {
       setCarImage('')
-      setImageError('Розмір файлу не повинен перевищувати 10 МБ')
+      setImageError('Розмір файлу не повинен перевищувати 5 МБ')
       return
     }
 
+    setIsUploadingImage(true)
     try {
-      const compressedImage = await compressImage(file)
-      setCarImage(compressedImage)
+      let uploadedUrl = ''
+      if (typeof api.uploadImage === 'function') {
+        try {
+          uploadedUrl = await api.uploadImage(file)
+        } catch {
+          uploadedUrl = ''
+        }
+      }
+
+      const finalImage = uploadedUrl || (await compressImage(file))
+      setCarImage(finalImage)
       setImageError('')
       setFormErrors((prev) => ({ ...prev, carImage: null }))
       setGeneralError('')
     } catch (error) {
       setCarImage('')
       setImageError(error.message || 'Не вдалося обробити файл')
+    } finally {
+      setIsUploadingImage(false)
     }
   }
 
@@ -501,9 +514,13 @@ export function AddCarPage({ user: propUser }) {
                 ) : (
                   <>
                     <div className={styles.uploadIcon}>+</div>
-                    <p className={styles.uploadText}>Натисніть або перетягніть фото авто сюди</p>
+                    <p className={styles.uploadText}>
+                      {isUploadingImage
+                        ? 'Завантаження фото у Supabase Storage...'
+                        : 'Натисніть або перетягніть фото авто сюди'}
+                    </p>
                     <p className={styles.uploadHint}>
-                      Підтримуються формати JPG, PNG, WEBP до 10 МБ (обовʼязково)
+                      Підтримуються формати JPG, PNG, WEBP до 5 МБ (обовʼязково)
                     </p>
                   </>
                 )}
@@ -518,6 +535,26 @@ export function AddCarPage({ user: propUser }) {
               {(imageError || formErrors.carImage) && (
                 <span className={styles.fieldError}>{imageError || formErrors.carImage}</span>
               )}
+
+              <div className={styles.field} style={{ marginTop: '0.75rem' }}>
+                <label className={styles.label} htmlFor="carImageUrl">
+                  Або вставте посилання (URL) на фото
+                </label>
+                <input
+                  id="carImageUrl"
+                  type="url"
+                  autoComplete="off"
+                  placeholder="https://example.com/car.jpg"
+                  value={carImage.startsWith('data:') ? '' : carImage}
+                  onChange={(e) => {
+                    setCarImage(e.target.value.trim())
+                    setImageError('')
+                    if (formErrors.carImage) setFormErrors((p) => ({ ...p, carImage: null }))
+                    setGeneralError('')
+                  }}
+                  className={styles.input}
+                />
+              </div>
             </div>
 
             <div className={styles.field}>

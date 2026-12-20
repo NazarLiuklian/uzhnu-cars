@@ -10,12 +10,49 @@ export function useCars() {
   const [error, setError] = useState(null)
 
   // Filter states
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedDept, setSelectedDept] = useState('')
-  const [selectedFuel, setSelectedFuel] = useState('')
-  const [minYear, setMinYear] = useState('')
-  const [maxYear, setMaxYear] = useState('')
+  const [searchTerm, setSearchTermState] = useState('')
+  const [selectedDept, setSelectedDeptState] = useState('')
+  const [selectedFuel, setSelectedFuelState] = useState('')
+  const [minYear, setMinYearState] = useState('')
+  const [maxYear, setMaxYearState] = useState('')
   const [onlyFavorites, setOnlyFavorites] = useState(false)
+  const [sort, setSortState] = useState('newest')
+
+  // Pagination states
+  const [page, setPage] = useState(1)
+  const [limit] = useState(9)
+  const [total, setTotal] = useState(0)
+  const [totalPages, setTotalPages] = useState(1)
+
+  const setSearchTerm = useCallback((value) => {
+    setSearchTermState(value)
+    setPage(1)
+  }, [])
+
+  const setSelectedDept = useCallback((value) => {
+    setSelectedDeptState(value)
+    setPage(1)
+  }, [])
+
+  const setSelectedFuel = useCallback((value) => {
+    setSelectedFuelState(value)
+    setPage(1)
+  }, [])
+
+  const setMinYear = useCallback((value) => {
+    setMinYearState(value)
+    setPage(1)
+  }, [])
+
+  const setMaxYear = useCallback((value) => {
+    setMaxYearState(value)
+    setPage(1)
+  }, [])
+
+  const setSort = useCallback((value) => {
+    setSortState(value)
+    setPage(1)
+  }, [])
 
   // Active car for details modal
   const [selectedCar, setSelectedCar] = useState(null)
@@ -24,7 +61,22 @@ export function useCars() {
     setIsLoading(true)
     setError(null)
     try {
-      const data = await api.getCars()
+      const data = await api.getCars({
+        page,
+        limit,
+        search: searchTerm.trim(),
+        faculty: selectedDept,
+        fuel: selectedFuel,
+        minYear,
+        maxYear,
+        sort,
+      })
+      const rawCars = Array.isArray(data) ? data : Array.isArray(data?.cars) ? data.cars : []
+      const totalCount = Array.isArray(data)
+        ? rawCars.length
+        : Number(data?.total ?? rawCars.length)
+      const pagesCount = Array.isArray(data) ? 1 : Math.max(1, Number(data?.totalPages ?? 1))
+
       let favIds = []
       if (api.getToken()) {
         try {
@@ -34,17 +86,19 @@ export function useCars() {
         }
       }
       const favSet = new Set(Array.isArray(favIds) ? favIds : [])
-      const carsWithFav = (data || []).map((car) => ({
+      const carsWithFav = rawCars.map((car) => ({
         ...car,
         favorite: favSet.has(car.id),
       }))
       setCars(carsWithFav)
+      setTotal(totalCount)
+      setTotalPages(pagesCount)
     } catch (err) {
       setError(err.message || 'Не вдалося завантажити список автомобілів')
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [page, limit, searchTerm, selectedDept, selectedFuel, minYear, maxYear, sort])
 
   useEffect(() => {
     fetchCars()
@@ -111,12 +165,14 @@ export function useCars() {
   }, [])
 
   const resetFilters = useCallback(() => {
-    setSearchTerm('')
-    setSelectedDept('')
-    setSelectedFuel('')
-    setMinYear('')
-    setMaxYear('')
+    setSearchTermState('')
+    setSelectedDeptState('')
+    setSelectedFuelState('')
+    setMinYearState('')
+    setMaxYearState('')
     setOnlyFavorites(false)
+    setSortState('newest')
+    setPage(1)
   }, [])
 
   const filteredCars = useMemo(() => {
@@ -177,6 +233,13 @@ export function useCars() {
     setMaxYear,
     onlyFavorites,
     setOnlyFavorites,
+    sort,
+    setSort,
+    page,
+    setPage,
+    total,
+    totalPages,
+    limit,
     selectedCar,
     setSelectedCar,
     toggleFavorite,

@@ -23,6 +23,12 @@ export function CatalogPage() {
     setMaxYear,
     onlyFavorites,
     setOnlyFavorites,
+    sort,
+    setSort,
+    page,
+    setPage,
+    total,
+    totalPages,
     selectedCar,
     setSelectedCar,
     toggleFavorite,
@@ -41,6 +47,17 @@ export function CatalogPage() {
           onChange={(e) => setSearchTerm(e.target.value)}
           className={styles.searchInput}
         />
+        <select
+          aria-label="Сортування"
+          value={sort}
+          onChange={(e) => setSort?.(e.target.value)}
+          className={styles.sortSelect}
+        >
+          <option value="newest">Найновіші</option>
+          <option value="year_desc">Рік: спочатку нові</option>
+          <option value="year_asc">Рік: спочатку старі</option>
+          <option value="brand_asc">Марка: А–Я</option>
+        </select>
       </div>
 
       <div className={styles.layout}>
@@ -112,6 +129,30 @@ export function CatalogPage() {
                   Скинути всі фільтри
                 </button>
               )}
+            </div>
+          )}
+
+          {!isLoading && !error && totalPages > 1 && (
+            <div className={styles.pagination} aria-label="Пагінація">
+              <button
+                type="button"
+                className={styles.pageBtn}
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                ← Попередня
+              </button>
+              <span className={styles.pageInfo}>
+                Сторінка {page} з {totalPages} ({total})
+              </span>
+              <button
+                type="button"
+                className={styles.pageBtn}
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                Наступна →
+              </button>
             </div>
           )}
         </section>

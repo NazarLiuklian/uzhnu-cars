@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { pool } from '../db.js'
 import { authMiddleware, adminMiddleware } from '../middleware/auth.js'
+import { sendNewCarAdminNotification } from '../services/email.js'
 
 export const carsRouter = Router()
 
@@ -60,20 +61,91 @@ function formatCarRecord(row) {
 
 /**
  * GET /api/cars
- * Публічний список тільки опублікованих автомобілів
+ * Публічний список тільки опублікованих автомобілів з пагінацією, фільтрацією та сортуванням
  */
 carsRouter.get('/', async (req, res) => {
   try {
-    const [rows] = await pool.query(`
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1)
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 9))
+    const offset = (page - 1) * limit
+
+    const search = (req.query.search || '').trim()
+    const faculty = (req.query.faculty || req.query.department || '').trim()
+    const fuel = (req.query.fuel || '').trim()
+    const minYear = parseInt(req.query.minYear, 10)
+    const maxYear = parseInt(req.query.maxYear, 10)
+    const sort = (req.query.sort || 'newest').trim()
+
+    const whereClauses = ["c.status = 'published'"]
+    const params = []
+
+    if (search) {
+      const like = `%${search}%`
+      whereClauses.push(
+        '(c.brand LIKE ? OR c.model LIKE ? OR c.teacher_name LIKE ? OR c.department LIKE ?)',
+      )
+      params.push(like, like, like, like)
+    }
+
+    if (faculty) {
+      whereClauses.push('c.department = ?')
+      params.push(faculty)
+    }
+
+    if (fuel) {
+      const fuelLike = `%${fuel}%`
+      whereClauses.push('(c.fuel_type LIKE ? OR c.engine LIKE ?)')
+      params.push(fuelLike, fuelLike)
+    }
+
+    if (!Number.isNaN(minYear) && minYear > 0) {
+      whereClauses.push('c.year >= ?')
+      params.push(minYear)
+    }
+
+    if (!Number.isNaN(maxYear) && maxYear > 0) {
+      whereClauses.push('c.year <= ?')
+      params.push(maxYear)
+    }
+
+    const whereSql = whereClauses.join(' AND ')
+
+    let orderBySql = 'c.created_at DESC, c.id DESC'
+    if (sort === 'year_desc') {
+      orderBySql = 'c.year DESC, c.id DESC'
+    } else if (sort === 'year_asc') {
+      orderBySql = 'c.year ASC, c.id ASC'
+    } else if (sort === 'brand_asc') {
+      orderBySql = 'c.brand ASC, c.model ASC'
+    }
+
+    const [[countRow]] = await pool.query(
+      `SELECT COUNT(*) AS total FROM cars c WHERE ${whereSql}`,
+      params,
+    )
+    const total = Number(countRow?.total || 0)
+    const totalPages = Math.max(1, Math.ceil(total / limit))
+
+    const [rows] = await pool.query(
+      `
       SELECT c.*, u.name AS author_name, u.email AS author_email
       FROM cars c
       LEFT JOIN users u ON c.created_by = u.id
-      WHERE c.status = 'published'
-      ORDER BY c.created_at DESC, c.id DESC
-    `)
+      WHERE ${whereSql}
+      ORDER BY ${orderBySql}
+      LIMIT ? OFFSET ?
+    `,
+      [...params, limit, offset],
+    )
 
     const cars = rows.map(formatCarRecord)
-    return res.json(cars)
+    return res.json({
+      cars,
+      total,
+      page,
+      totalPages,
+      limit,
+    })
   } catch (error) {
     console.error('[Get Cars Error]:', error)
     return res.status(500).json({ error: 'Не вдалося завантажити автомобілі' })
@@ -231,6 +303,9 @@ carsRouter.post('/', authMiddleware, async (req, res) => {
     )
 
     const createdCar = formatCarRecord(createdRows[0])
+
+    // Надсилаємо email-сповіщення адміну (в try/catch, щоб помилка пошти не ламала створення авто)
+    await sendNewCarAdminNotification(createdCar)
 
     return res.status(201).json({
       message: 'Заявку відправлено на модерацію адміністратору',

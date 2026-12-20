@@ -35,7 +35,10 @@ describe('Add car E2E', () => {
       statusCode: 200,
       body: { user: authUser },
     }).as('getMe')
-    cy.intercept('GET', '**/api/cars', { statusCode: 200, body: [] }).as('getCars')
+    cy.intercept('GET', /\/api\/cars(\?.*)?$/, {
+      statusCode: 200,
+      body: { cars: [], total: 0, page: 1, totalPages: 1, limit: 9 },
+    }).as('getCars')
 
     let myCarsCalls = 0
     cy.intercept('GET', '**/api/cars/my', (req) => {

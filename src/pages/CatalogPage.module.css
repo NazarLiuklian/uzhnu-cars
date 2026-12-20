@@ -10,11 +10,16 @@
 .searchWrapper {
   position: relative;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .searchInput {
   width: 100%;
-  padding: 0.875rem 1rem 0.875rem 1.5rem;
+  flex: 1;
+  min-height: 44px;
+  padding: 0.75rem 1rem 0.75rem 1.25rem;
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 1rem;
@@ -22,6 +27,26 @@
   color: #334155;
   font-size: 0.875rem;
   transition: all 0.15s ease-in-out;
+}
+
+.sortSelect {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sortSelect:focus {
+  outline: none;
+  border-color: #0ea5e9;
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.35);
 }
 
 .searchInput:focus {
@@ -307,8 +332,62 @@
 }
 
 @media (min-width: 640px) {
+  .searchWrapper {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .sortSelect {
+    width: auto;
+    min-width: 210px;
+  }
+
   .cardsGrid,
   .loadingGrid {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+@media (max-width: 480px) {
+  .main {
+    padding: 1rem 0.75rem;
+  }
+}
+
+.pagination {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.pageBtn {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: all 0.15s ease-in-out;
+}
+
+.pageBtn:hover:not(:disabled) {
+  border-color: #0ea5e9;
+  color: #0284c7;
+}
+
+.pageBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pageInfo {
+  font-size: 0.875rem;
+  color: #64748b;
+  font-weight: 500;
 }

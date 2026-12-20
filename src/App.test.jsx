@@ -95,4 +95,25 @@ describe('App routing', () => {
     )
     expect(screen.getByText('ProfilePageMock')).toBeInTheDocument()
   })
+
+  it('does not redirect from protected routes while auth session is loading', () => {
+    useAuth.mockReturnValue({ isAuth: false, isLoading: true, user: null })
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/profile']}>
+        <App />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Перевірка сесії...')).toBeInTheDocument()
+    expect(screen.queryByText('LoginPageMock')).not.toBeInTheDocument()
+    unmount()
+
+    render(
+      <MemoryRouter initialEntries={['/add-car']}>
+        <App />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Перевірка сесії...')).toBeInTheDocument()
+    expect(screen.queryByText('AuthGatePageMock')).not.toBeInTheDocument()
+  })
 })

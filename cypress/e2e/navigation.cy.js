@@ -1,6 +1,9 @@
 describe('application navigation', () => {
   beforeEach(() => {
-    cy.intercept('GET', '**/api/cars', { statusCode: 200, body: [] })
+    cy.intercept('GET', /\/api\/cars(\?.*)?$/, {
+      statusCode: 200,
+      body: { cars: [], total: 0, page: 1, totalPages: 1, limit: 9 },
+    })
     cy.intercept('GET', '**/api/stats', {
       statusCode: 200,
       body: {
